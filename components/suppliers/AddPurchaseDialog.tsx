@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Purchase } from '../../types';
 import { Button } from '../ui/Button';
@@ -115,7 +116,7 @@ const AddPurchaseDialog: React.FC<AddPurchaseDialogProps> = ({ isOpen, onClose, 
                 <div className="pt-2 border-t">
                     <div className="flex justify-between items-center">
                         <span className="text-lg font-semibold">{transactionType === 'invoice' ? 'Amount Due:' : 'Reduces Balance By:'}</span>
-                        <span className={`text-lg font-bold ${due >= 0 ? 'text-destructive' : 'text-green-600'}`}>${Math.abs(due).toFixed(2)}</span>
+                        <span className={`text-lg font-bold ${due >= 0 ? 'text-destructive' : 'text-green-600'}`}>৳{Math.abs(due).toFixed(2)}</span>
                     </div>
                 </div>
                 <div className="flex justify-end space-x-2 pt-4">

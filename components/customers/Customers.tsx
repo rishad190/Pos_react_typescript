@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import type { Customer, Transaction } from '../../types';
 import { Button } from '../ui/Button';
@@ -7,17 +6,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '../ui/Card';
 import { Modal } from '../ui/Modal';
 import CustomerForm from './CustomerForm';
+import { db } from '../../firebase';
+import { collection, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 
 interface CustomersProps {
     customers: Customer[];
-    setCustomers: React.Dispatch<React.SetStateAction<Customer[]>>;
     transactions: Transaction[];
     onViewCustomer: (customerId: string) => void;
 }
 
 const ITEMS_PER_PAGE = 10;
 
-const Customers: React.FC<CustomersProps> = ({ customers, setCustomers, transactions, onViewCustomer }) => {
+const Customers: React.FC<CustomersProps> = ({ customers, transactions, onViewCustomer }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -60,19 +60,19 @@ const Customers: React.FC<CustomersProps> = ({ customers, setCustomers, transact
         setIsModalOpen(true);
     };
     
-    const handleDeleteClick = (e: React.MouseEvent, customerId: string) => {
+    const handleDeleteClick = async (e: React.MouseEvent, customerId: string) => {
         e.stopPropagation();
         if(window.confirm('Are you sure you want to delete this customer?')) {
-            setCustomers(customers.filter(c => c.id !== customerId));
+            await deleteDoc(doc(db, 'customers', customerId));
         }
     };
 
-    const handleSaveCustomer = (customer: Customer) => {
-        if (editingCustomer) {
-            setCustomers(customers.map(c => c.id === customer.id ? customer : c));
+    const handleSaveCustomer = async (customer: Customer) => {
+        const { id, ...customerData } = customer;
+        if (id) {
+            await setDoc(doc(db, 'customers', id), customerData);
         } else {
-            const newCustomer = { ...customer, id: `cust${Date.now()}` };
-            setCustomers([...customers, newCustomer]);
+            await addDoc(collection(db, 'customers'), customerData);
         }
         setIsModalOpen(false);
     };
@@ -124,7 +124,7 @@ const Customers: React.FC<CustomersProps> = ({ customers, setCustomers, transact
                                         <TableCell>{customer.phone}</TableCell>
                                         <TableCell>{customer.address}</TableCell>
                                         <TableCell className={`text-right font-semibold ${customer.totalDue > 0 ? 'text-destructive' : ''}`}>
-                                            ${customer.totalDue.toFixed(2)}
+                                            ৳{customer.totalDue.toFixed(2)}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end space-x-2">

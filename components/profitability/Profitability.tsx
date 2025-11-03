@@ -92,7 +92,7 @@ const Profitability: React.FC<ProfitabilityProps> = ({ transactions }) => {
                         <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">${profitData.totalRevenue.toFixed(2)}</div>
+                        <div className="text-2xl font-bold">৳{profitData.totalRevenue.toFixed(2)}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -101,7 +101,7 @@ const Profitability: React.FC<ProfitabilityProps> = ({ transactions }) => {
                         <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-green-600">${profitData.grossProfit.toFixed(2)}</div>
+                        <div className="text-2xl font-bold text-green-600">৳{profitData.grossProfit.toFixed(2)}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -142,8 +142,8 @@ const Profitability: React.FC<ProfitabilityProps> = ({ transactions }) => {
                                 {profitByCustomer.slice(0, 5).map(c => (
                                     <TableRow key={c.customerId}>
                                         <TableCell className="font-medium">{c.customerName}</TableCell>
-                                        <TableCell className="text-right">${c.totalSpent.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right text-green-600 font-medium">${c.totalProfit.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{c.totalSpent.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right text-green-600 font-medium">৳{c.totalProfit.toFixed(2)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -168,7 +168,7 @@ const Profitability: React.FC<ProfitabilityProps> = ({ transactions }) => {
                                     <TableRow key={p.fabricId}>
                                         <TableCell className="font-medium">{p.fabricName}</TableCell>
                                         <TableCell className="text-right">{p.quantitySold.toFixed(0)} pcs</TableCell>
-                                        <TableCell className="text-right text-green-600 font-medium">${p.totalProfit.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right text-green-600 font-medium">৳{p.totalProfit.toFixed(2)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

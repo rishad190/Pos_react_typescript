@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import type { Transaction } from '../../types';
 import { Button } from '../ui/Button';
@@ -92,8 +93,8 @@ const Transactions: React.FC<TransactionsProps> = ({ transactions }) => {
                                     <TableCell className="font-medium">{transaction.memoNo}</TableCell>
                                     <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
                                     <TableCell>{transaction.customerName}</TableCell>
-                                    <TableCell className="text-right">${transaction.total.toFixed(2)}</TableCell>
-                                    <TableCell className="text-right font-medium text-destructive">${transaction.due.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">৳{transaction.total.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right font-medium text-destructive">৳{transaction.due.toFixed(2)}</TableCell>
                                     <TableCell className="text-center">{getStatusBadge(transaction.due)}</TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="outline" size="sm" onClick={() => handleViewDetails(transaction)}>

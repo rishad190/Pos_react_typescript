@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import type { AppSettings } from '../../types';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/Card';
@@ -9,30 +9,50 @@ interface SettingsProps {
     theme: 'light' | 'dark';
     toggleTheme: () => void;
     settings: AppSettings;
-    setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
+    onSaveSettings: (settings: AppSettings) => Promise<void>;
     allData: object;
     onRestore: (data: object) => void;
 }
 
-const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSettings, allData, onRestore }) => {
+const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, onSaveSettings, allData, onRestore }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [localSettings, setLocalSettings] = useState(settings);
+
+    useEffect(() => {
+        setLocalSettings(settings);
+    }, [settings]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setSettings(prev => ({
+        setLocalSettings(prev => ({
             ...prev,
             [name]: name === 'lowStockThreshold' ? parseInt(value, 10) || 0 : value
         }));
     };
 
     const handleSaveChanges = () => {
-        // In a real app, this would save to a persistent store (e.g., Firebase, localStorage)
-        console.log('Saving settings:', settings);
-        alert('Settings saved successfully!');
+        onSaveSettings(localSettings);
     };
     
     const handleExport = () => {
-        const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(allData, null, 2))}`;
+        // This replacer function safely handles circular references in objects
+        // by replacing them with `undefined`, which `JSON.stringify` then omits.
+        const getCircularReplacer = () => {
+            const seen = new WeakSet();
+            return (key: string, value: any) => {
+                if (typeof value === "object" && value !== null) {
+                    if (seen.has(value)) {
+                        return; // Return undefined for circular references
+                    }
+                    seen.add(value);
+                }
+                return value;
+            };
+        };
+
+        const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+            JSON.stringify(allData, getCircularReplacer(), 2)
+        )}`;
         const link = document.createElement('a');
         link.href = jsonString;
         link.download = `fabric-pos-backup-${new Date().toISOString().split('T')[0]}.json`;
@@ -64,7 +84,6 @@ const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSe
         };
         reader.readAsText(file);
         
-        // Reset file input
         event.target.value = '';
     };
 
@@ -79,14 +98,14 @@ const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSe
                     <CardContent className="space-y-4">
                         <div>
                             <label htmlFor="storeName" className="text-sm font-medium">Store Name</label>
-                            <Input id="storeName" name="storeName" value={settings.storeName} onChange={handleChange} />
+                            <Input id="storeName" name="storeName" value={localSettings.storeName} onChange={handleChange} />
                         </div>
                         <div>
                             <label htmlFor="storeAddress" className="text-sm font-medium">Address</label>
                             <textarea
                                 id="storeAddress"
                                 name="storeAddress"
-                                value={settings.storeAddress}
+                                value={localSettings.storeAddress}
                                 onChange={handleChange}
                                 rows={2}
                                 className="mt-1 flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -94,7 +113,7 @@ const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSe
                         </div>
                         <div>
                             <label htmlFor="storePhone" className="text-sm font-medium">Phone Number</label>
-                            <Input id="storePhone" name="storePhone" value={settings.storePhone} onChange={handleChange} />
+                            <Input id="storePhone" name="storePhone" value={localSettings.storePhone} onChange={handleChange} />
                         </div>
                     </CardContent>
                 </Card>
@@ -131,11 +150,11 @@ const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSe
                     <CardContent className="space-y-4">
                         <div className="flex items-center justify-between">
                             <label htmlFor="lowStockThreshold" className="text-sm font-medium">Low Stock Threshold</label>
-                            <Input id="lowStockThreshold" name="lowStockThreshold" type="number" value={settings.lowStockThreshold} onChange={handleChange} className="w-24" />
+                            <Input id="lowStockThreshold" name="lowStockThreshold" type="number" value={localSettings.lowStockThreshold} onChange={handleChange} className="w-24" />
                         </div>
                         <div className="flex items-center justify-between">
                             <label htmlFor="currencySymbol" className="text-sm font-medium">Currency Symbol</label>
-                            <Input id="currencySymbol" name="currencySymbol" value={settings.currencySymbol} onChange={handleChange} className="w-24 text-center" />
+                            <Input id="currencySymbol" name="currencySymbol" value={localSettings.currencySymbol} onChange={handleChange} className="w-24 text-center" />
                         </div>
                     </CardContent>
                 </Card>
@@ -172,11 +191,9 @@ const Settings: React.FC<SettingsProps> = ({ theme, toggleTheme, settings, setSe
     );
 };
 
-// SVG Icon Components
 const SunIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
     <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m4.93 17.66 1.41-1.41" /><path d="m17.66 4.93 1.41-1.41" /></svg>
 );
-// FIX: Corrected the malformed `viewBox` attribute which had an extra quote, causing a JSX parsing error.
 const MoonIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
     <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
 );

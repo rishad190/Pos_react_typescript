@@ -191,5 +191,5 @@ export const mockSettings: AppSettings = {
     storeAddress: '456 Textile Road, Weaverville, TX 75001',
     storePhone: '555-0300',
     lowStockThreshold: 10,
-    currencySymbol: '$',
+    currencySymbol: '৳',
 };

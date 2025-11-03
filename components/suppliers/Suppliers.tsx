@@ -6,17 +6,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '../ui/Card';
 import { Modal } from '../ui/Modal';
 import SupplierForm from './SupplierForm';
+import { db } from '../../firebase';
+import { collection, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 
 interface SuppliersProps {
     suppliers: Supplier[];
-    setSuppliers: React.Dispatch<React.SetStateAction<Supplier[]>>;
     purchases: Purchase[];
     onViewSupplier: (supplierId: string) => void;
 }
 
 const ITEMS_PER_PAGE = 10;
 
-const Suppliers: React.FC<SuppliersProps> = ({ suppliers, setSuppliers, purchases, onViewSupplier }) => {
+const Suppliers: React.FC<SuppliersProps> = ({ suppliers, purchases, onViewSupplier }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
@@ -58,19 +59,19 @@ const Suppliers: React.FC<SuppliersProps> = ({ suppliers, setSuppliers, purchase
         setIsModalOpen(true);
     };
     
-    const handleDeleteClick = (e: React.MouseEvent, supplierId: string) => {
+    const handleDeleteClick = async (e: React.MouseEvent, supplierId: string) => {
         e.stopPropagation();
         if(window.confirm('Are you sure you want to delete this supplier?')) {
-            setSuppliers(suppliers.filter(s => s.id !== supplierId));
+            await deleteDoc(doc(db, 'suppliers', supplierId));
         }
     };
 
-    const handleSaveSupplier = (supplier: Supplier) => {
-        if (editingSupplier) {
-            setSuppliers(suppliers.map(s => s.id === supplier.id ? supplier : s));
+    const handleSaveSupplier = async (supplier: Supplier) => {
+        const { id, ...supplierData } = supplier;
+        if (id) {
+            await setDoc(doc(db, 'suppliers', id), supplierData);
         } else {
-            const newSupplier = { ...supplier, id: `sup${Date.now()}` };
-            setSuppliers([...suppliers, newSupplier]);
+            await addDoc(collection(db, 'suppliers'), supplierData);
         }
         setIsModalOpen(false);
     };
@@ -117,7 +118,7 @@ const Suppliers: React.FC<SuppliersProps> = ({ suppliers, setSuppliers, purchase
                                         <TableCell>{supplier.phone}</TableCell>
                                         <TableCell>{supplier.address}</TableCell>
                                         <TableCell className={`text-right font-semibold ${supplier.totalDue > 0 ? 'text-destructive' : ''}`}>
-                                            ${supplier.totalDue.toFixed(2)}
+                                            ৳{supplier.totalDue.toFixed(2)}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end space-x-2">

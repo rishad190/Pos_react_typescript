@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Transaction } from '../../types';
 import { Button } from '../ui/Button';
@@ -175,7 +176,7 @@ const AddTransactionDialog: React.FC<AddTransactionDialogProps> = ({
                             {transactionType === 'invoice' ? 'Amount Due:' : 'Reduces Balance By:'}
                         </span>
                         <span className={`text-lg font-bold ${due >= 0 ? 'text-destructive' : 'text-green-600'}`}>
-                           ${Math.abs(due).toFixed(2)}
+                           ৳{Math.abs(due).toFixed(2)}
                         </span>
                     </div>
                 </div>

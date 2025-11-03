@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Dashboard from './components/dashboard/Dashboard';
@@ -11,12 +11,13 @@ import Cashbook from './components/cashbook/Cashbook';
 import Profitability from './components/profitability/Profitability';
 import Settings from './components/settings/Settings';
 import Login from './components/auth/Login';
-import { mockFabrics, mockCustomers, mockSuppliers, mockTransactions, mockCashbookEntries, mockSettings, mockPurchases } from './data';
 import type { Fabric, Customer, Supplier, Transaction, CashbookEntry, AppSettings, FabricBatch, ColorStock, Purchase } from './types';
 import CustomerPage from './components/customers/CustomerPage';
 import FabricDetail from './components/inventory/FabricDetail';
-import GeminiChat from './components/gemini/GeminiChat';
 import SupplierPage from './components/suppliers/SupplierPage';
+import { auth, db } from './firebase';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { collection, onSnapshot, doc, addDoc, setDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 
 
 type View = 'dashboard' | 'inventory' | 'inventoryDetail' | 'customers' | 'customerDetail' | 'suppliers' | 'supplierDetail' | 'cashmemo' | 'transactions' | 'cashbook' | 'profitability' | 'settings';
@@ -24,7 +25,8 @@ type Theme = 'light' | 'dark';
 
 const App: React.FC = () => {
     // Authentication
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [user, setUser] = useState<User | null>(null);
+    const [loadingAuth, setLoadingAuth] = useState(true);
     
     // UI State
     const [view, setView] = useState<View>('dashboard');
@@ -33,36 +35,71 @@ const App: React.FC = () => {
     const [selectedFabricId, setSelectedFabricId] = useState<string | null>(null);
     const [selectedSupplierId, setSelectedSupplierId] = useState<string | null>(null);
 
+    // Centralized Application Data State
+    const [fabrics, setFabrics] = useState<Fabric[]>([]);
+    const [customers, setCustomers] = useState<Customer[]>([]);
+    const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [purchases, setPurchases] = useState<Purchase[]>([]);
+    const [cashbookEntries, setCashbookEntries] = useState<CashbookEntry[]>([]);
+    const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
+
     useEffect(() => {
-        document.documentElement.classList.add(theme);
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            setLoadingAuth(false);
+        });
+        return () => unsubscribe();
     }, []);
 
+    useEffect(() => {
+        if (!user) {
+            // Clear all data on logout
+            setFabrics([]);
+            setCustomers([]);
+            setSuppliers([]);
+            setTransactions([]);
+            setPurchases([]);
+            setCashbookEntries([]);
+            setAppSettings(null);
+            return;
+        }
 
-    // Centralized Application Data State
-    const [fabrics, setFabrics] = useState<Fabric[]>(mockFabrics);
-    const [customers, setCustomers] = useState<Customer[]>(mockCustomers);
-    const [suppliers, setSuppliers] = useState<Supplier[]>(mockSuppliers);
-    const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-    const [purchases, setPurchases] = useState<Purchase[]>(mockPurchases);
-    const [cashbookEntries, setCashbookEntries] = useState<CashbookEntry[]>(mockCashbookEntries);
-    const [appSettings, setAppSettings] = useState<AppSettings>(mockSettings);
+        const unsubscribers = [
+            onSnapshot(collection(db, 'fabrics'), snapshot => setFabrics(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Fabric)))),
+            onSnapshot(collection(db, 'customers'), snapshot => setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)))),
+            onSnapshot(collection(db, 'suppliers'), snapshot => setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)))),
+            onSnapshot(collection(db, 'transactions'), snapshot => setTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Transaction)))),
+            onSnapshot(collection(db, 'purchases'), snapshot => setPurchases(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Purchase)))),
+            onSnapshot(collection(db, 'cashbook'), snapshot => setCashbookEntries(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CashbookEntry)))),
+        ];
+        
+        const settingsUnsub = onSnapshot(doc(db, 'settings', 'main'), (doc) => {
+            if (doc.exists()) {
+                setAppSettings(doc.data() as AppSettings);
+            } else {
+                // Set default settings if none exist
+                setAppSettings({ storeName: 'The Fabric Emporium', storeAddress: '456 Textile Road', storePhone: '555-0300', lowStockThreshold: 10, currencySymbol: '৳' });
+            }
+        });
 
+        unsubscribers.push(settingsUnsub);
+        
+        return () => unsubscribers.forEach(unsub => unsub());
+
+    }, [user]);
+
+
+    useEffect(() => {
+        document.documentElement.className = theme; // Set class on html element
+    }, [theme]);
 
     const toggleTheme = () => {
-        setTheme(prevTheme => {
-            const newTheme = prevTheme === 'light' ? 'dark' : 'light';
-            document.documentElement.classList.remove(prevTheme);
-            document.documentElement.classList.add(newTheme);
-            return newTheme;
-        });
-    };
-    
-    const handleLogin = () => {
-        setIsAuthenticated(true);
+        setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
     };
     
     const handleLogout = () => {
-        setIsAuthenticated(false);
+        signOut(auth);
     };
     
     const handleViewCustomer = (customerId: string) => {
@@ -80,92 +117,82 @@ const App: React.FC = () => {
         setView('inventoryDetail');
     };
     
-    // NOTE: This function only handles inventory deduction. A real-world app
-    // would need more complex logic to handle inventory adjustments for edited
-    // or deleted transactions.
-    const updateInventoryForTransaction = (transaction: Transaction) => {
-        const updatedFabrics = JSON.parse(JSON.stringify(fabrics)); 
+    const updateInventoryForTransaction = async (transaction: Transaction) => {
+        try {
+            await runTransaction(db, async (t) => {
+                for (const soldItem of transaction.items) {
+                    const fabricRef = doc(db, 'fabrics', soldItem.fabricId);
+                    const fabricDoc = await t.get(fabricRef);
+                    if (!fabricDoc.exists()) throw `Fabric with id ${soldItem.fabricId} does not exist!`;
 
-        transaction.items.forEach(soldItem => {
-            const fabricToUpdate: Fabric | undefined = updatedFabrics.find((f: Fabric) => f.id === soldItem.fabricId);
-            if (!fabricToUpdate) return;
+                    const fabricData = fabricDoc.data() as Omit<Fabric, 'id'>;
+                    let quantityToDeduct = soldItem.quantity;
+                    fabricData.batches.sort((a, b) => new Date(a.purchaseDate).getTime() - new Date(b.purchaseDate).getTime());
 
-            let quantityToDeduct = soldItem.quantity;
-
-            fabricToUpdate.batches.sort((a: FabricBatch, b: FabricBatch) => new Date(a.purchaseDate).getTime() - new Date(b.purchaseDate).getTime());
-
-            for (const batch of fabricToUpdate.batches) {
-                if (quantityToDeduct === 0) break;
-                const colorStock: ColorStock | undefined = batch.items.find((item: ColorStock) => item.colorName.toLowerCase() === soldItem.color.toLowerCase());
-
-                if (colorStock && colorStock.quantity > 0) {
-                    const availableInBatch = colorStock.quantity;
-                    const deductAmount = Math.min(quantityToDeduct, availableInBatch);
-                    
-                    colorStock.quantity -= deductAmount;
-                    quantityToDeduct -= deductAmount;
+                    for (const batch of fabricData.batches) {
+                        if (quantityToDeduct === 0) break;
+                        const colorStock = batch.items.find((item: ColorStock) => item.colorName.toLowerCase() === soldItem.color.toLowerCase());
+                        if (colorStock && colorStock.quantity > 0) {
+                            const deductAmount = Math.min(quantityToDeduct, colorStock.quantity);
+                            colorStock.quantity -= deductAmount;
+                            quantityToDeduct -= deductAmount;
+                        }
+                    }
+                    if (quantityToDeduct > 0) console.warn(`Could not deduct full quantity for ${soldItem.fabricName}. Short by ${quantityToDeduct}.`);
+                    t.update(fabricRef, { batches: fabricData.batches });
                 }
-            }
-        });
-        setFabrics(updatedFabrics);
-    }
-
-    const handleCreateTransaction = (newTransaction: Transaction) => {
-        setTransactions(prev => [newTransaction, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-        updateInventoryForTransaction(newTransaction);
-    };
-    
-    const handleSaveTransaction = (transactionToSave: Transaction) => {
-        const isEditing = transactions.some(t => t.id === transactionToSave.id);
-        if (isEditing) {
-            setTransactions(prev => prev.map(t => t.id === transactionToSave.id ? transactionToSave : t).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-            // Note: Inventory adjustment for edits is complex and not implemented here.
-            // A real app would reverse the original transaction's stock impact and apply the new one.
-        } else {
-            handleCreateTransaction(transactionToSave);
+            });
+        } catch (e) {
+            console.error("Inventory update transaction failed: ", e);
+            alert("Failed to update inventory. The sale was recorded, but stock levels may be incorrect.");
         }
     };
 
-    const handleDeleteTransaction = (transactionId: string) => {
+    const handleSaveTransaction = async (transaction: Transaction) => {
+        const { id, ...transData } = transaction;
+        if (id && transactions.some(t => t.id === id)) {
+            await setDoc(doc(db, 'transactions', id), transData);
+            // Note: Inventory adjustment for edits is complex and not implemented.
+        } else {
+            const docRef = await addDoc(collection(db, 'transactions'), transData);
+            if(transaction.items && transaction.items.length > 0) {
+                await updateInventoryForTransaction({...transaction, id: docRef.id});
+            }
+        }
+    };
+
+    const handleDeleteTransaction = async (transactionId: string) => {
          if (window.confirm('Are you sure you want to delete this transaction? This action cannot be undone.')) {
-            setTransactions(prev => prev.filter(t => t.id !== transactionId));
+            await deleteDoc(doc(db, 'transactions', transactionId));
             // Note: Inventory restoration for deleted transactions is not implemented.
          }
     };
 
-    const handleSavePurchase = (purchaseToSave: Purchase) => {
-        const isEditing = purchases.some(p => p.id === purchaseToSave.id);
-        if (isEditing) {
-            setPurchases(prev => prev.map(p => p.id === purchaseToSave.id ? purchaseToSave : p).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    const handleSavePurchase = async (purchase: Purchase) => {
+        const { id, ...purchaseData } = purchase;
+        if (id && purchases.some(p => p.id === id)) {
+            await setDoc(doc(db, 'purchases', id), purchaseData);
         } else {
-            setPurchases(prev => [purchaseToSave, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+            await addDoc(collection(db, 'purchases'), purchaseData);
         }
-        // Here you might want to add logic to update inventory based on the purchase
     };
 
-    const handleDeletePurchase = (purchaseId: string) => {
+    const handleDeletePurchase = async (purchaseId: string) => {
         if (window.confirm('Are you sure you want to delete this purchase record?')) {
-            setPurchases(prev => prev.filter(p => p.id !== purchaseId));
+            await deleteDoc(doc(db, 'purchases', purchaseId));
         }
+    };
+
+    const handleSaveSettings = async (settings: AppSettings) => {
+        await setDoc(doc(db, 'settings', 'main'), settings);
+        alert('Settings saved successfully!');
     };
 
     const handleRestoreData = (data: any) => {
-        // Add validation here in a real app
-        if (data.fabrics && data.customers && data.suppliers && data.transactions && data.cashbookEntries && data.settings) {
-            setFabrics(data.fabrics);
-            setCustomers(data.customers);
-            setSuppliers(data.suppliers);
-            setTransactions(data.transactions);
-            setPurchases(data.purchases || []); // Handle missing purchases in old backups
-            setCashbookEntries(data.cashbookEntries);
-            setAppSettings(data.settings);
-            alert('Data restored successfully!');
-        } else {
-            alert('Invalid backup file format.');
-        }
+        alert('Data restore is a complex operation and should be handled via a backend script with Firebase. Manual client-side restore is disabled for data integrity.');
     };
     
-    const allData = {
+    const allData = useMemo(() => ({
         fabrics,
         customers,
         suppliers,
@@ -173,10 +200,18 @@ const App: React.FC = () => {
         purchases,
         cashbookEntries,
         settings: appSettings,
-    };
+    }), [fabrics, customers, suppliers, transactions, purchases, cashbookEntries, appSettings]);
 
-    if (!isAuthenticated) {
-        return <Login onLoginSuccess={handleLogin} />;
+    if (loadingAuth) {
+        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    }
+
+    if (!user) {
+        return <Login />;
+    }
+    
+    if (!appSettings) {
+         return <div className="flex items-center justify-center h-screen">Loading Settings...</div>;
     }
 
     const renderView = () => {
@@ -184,7 +219,7 @@ const App: React.FC = () => {
             case 'dashboard':
                 return <Dashboard transactions={transactions} customers={customers} fabrics={fabrics} />;
             case 'inventory':
-                return <Inventory fabrics={fabrics} setFabrics={setFabrics} onViewFabric={handleViewFabric} />;
+                return <Inventory fabrics={fabrics} onViewFabric={handleViewFabric} />;
             case 'inventoryDetail': {
                  const fabric = fabrics.find(f => f.id === selectedFabricId);
                  if (!fabric) {
@@ -194,11 +229,11 @@ const App: React.FC = () => {
                  return <FabricDetail fabric={fabric} onBack={() => setView('inventory')} />;
             }
             case 'customers':
-                return <Customers customers={customers} setCustomers={setCustomers} transactions={transactions} onViewCustomer={handleViewCustomer} />;
+                return <Customers customers={customers} transactions={transactions} onViewCustomer={handleViewCustomer} />;
             case 'customerDetail': {
                 const customer = customers.find(c => c.id === selectedCustomerId);
                 if (!customer) {
-                    setView('customers'); // safety check
+                    setView('customers');
                     return null;
                 }
                 const customerTransactions = transactions.filter(t => t.customerId === selectedCustomerId);
@@ -214,7 +249,7 @@ const App: React.FC = () => {
                 );
             }
             case 'suppliers':
-                return <Suppliers suppliers={suppliers} setSuppliers={setSuppliers} purchases={purchases} onViewSupplier={handleViewSupplier} />;
+                return <Suppliers suppliers={suppliers} purchases={purchases} onViewSupplier={handleViewSupplier} />;
             case 'supplierDetail': {
                 const supplier = suppliers.find(s => s.id === selectedSupplierId);
                 if (!supplier) {
@@ -233,15 +268,15 @@ const App: React.FC = () => {
                 );
             }
             case 'cashmemo':
-                return <CashMemo fabrics={fabrics} customers={customers} onCreateTransaction={handleCreateTransaction}/>;
+                return <CashMemo fabrics={fabrics} customers={customers} onCreateTransaction={handleSaveTransaction}/>;
             case 'transactions':
                 return <Transactions transactions={transactions} />;
             case 'cashbook':
-                return <Cashbook entries={cashbookEntries} setEntries={setCashbookEntries} />;
+                return <Cashbook entries={cashbookEntries} />;
             case 'profitability':
                 return <Profitability transactions={transactions} />;
             case 'settings':
-                return <Settings settings={appSettings} setSettings={setAppSettings} theme={theme} toggleTheme={toggleTheme} allData={allData} onRestore={handleRestoreData} />;
+                return <Settings settings={appSettings} onSaveSettings={handleSaveSettings} theme={theme} toggleTheme={toggleTheme} allData={allData} onRestore={handleRestoreData} />;
             default:
                 return <Dashboard transactions={transactions} customers={customers} fabrics={fabrics} />;
         }
@@ -271,7 +306,6 @@ const App: React.FC = () => {
                     {renderView()}
                 </main>
             </div>
-            <GeminiChat allData={allData} />
         </div>
     );
 };

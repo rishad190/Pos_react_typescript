@@ -1,25 +1,28 @@
-
 import React, { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { auth } from '../../firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
-interface LoginProps {
-    onLoginSuccess: () => void;
-}
-
-const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
+const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleLogin = (e: React.FormEvent) => {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        // In a real app, you would validate credentials against a backend/Firebase.
-        if (email && password) {
-            console.log('Logging in with:', email);
-            onLoginSuccess();
-        } else {
-            alert('Please enter both email and password.');
+        setError('');
+        setLoading(true);
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+            // onAuthStateChanged in App.tsx will handle the redirect
+        } catch (error) {
+            console.error("Failed to sign in", error);
+            setError("Failed to sign in. Please check your email and password.");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -29,6 +32,9 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                 <ScissorsIcon className="h-16 w-16 mb-6" />
                 <h1 className="text-4xl font-bold mb-3">Welcome to Fabric POS</h1>
                 <p className="text-lg text-primary-foreground/80">The all-in-one solution for managing your fabric store. Streamline sales, inventory, and customer relations with ease.</p>
+                 <p className="text-sm text-primary-foreground/60 mt-8">
+                    Note: Please create a user in the Firebase Authentication console to log in.
+                </p>
             </div>
             <div className="flex flex-col justify-center w-full lg:w-1/2 p-8">
                 <Card className="w-full max-w-sm mx-auto shadow-2xl">
@@ -50,6 +56,7 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     required
+                                    disabled={loading}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -61,10 +68,12 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
+                                    disabled={loading}
                                 />
                             </div>
-                            <Button type="submit" className="w-full mt-2">
-                                Sign In
+                            {error && <p className="text-sm text-destructive">{error}</p>}
+                            <Button type="submit" className="w-full mt-2" disabled={loading}>
+                                {loading ? 'Signing In...' : 'Sign In'}
                             </Button>
                         </form>
                     </CardContent>

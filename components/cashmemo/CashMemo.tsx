@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
 import type { Customer, Fabric, Transaction, TransactionItem } from '../../types';
 import Autocomplete from '../ui/Autocomplete';
@@ -11,7 +10,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '.
 interface CashMemoProps {
     fabrics: Fabric[];
     customers: Customer[];
-    onCreateTransaction: (memo: Transaction) => void;
+    onCreateTransaction: (memo: Transaction) => Promise<void>;
 }
 
 const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransaction }) => {
@@ -130,14 +129,14 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
         setItems(items.filter((_, i) => i !== index));
     };
 
-    const handleSaveMemo = () => {
+    const handleSaveMemo = async () => {
         if (!selectedCustomer || memoItems.length === 0) {
             alert('Please select a customer and add at least one item.');
             return;
         }
         
         const newMemo: Transaction = {
-            id: `txn${Date.now()}`,
+            id: '', // Firestore will generate ID
             memoNo,
             date,
             customerId: selectedCustomer.id,
@@ -149,7 +148,7 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
             profit,
         };
 
-        onCreateTransaction(newMemo);
+        await onCreateTransaction(newMemo);
 
         alert('Memo saved successfully!');
         // Reset form
@@ -234,7 +233,7 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
                             <Input type="number" value={quantity} onChange={e => setQuantity(parseFloat(e.target.value) || 0)} min="1" step="1" />
                         </div>
                          <div className="md:col-span-2">
-                            <label className="text-sm font-medium">Unit Price ($)</label>
+                            <label className="text-sm font-medium">Unit Price (৳)</label>
                             <Input type="number" value={unitPrice} onChange={e => setUnitPrice(parseFloat(e.target.value) || 0)} min="0" step="0.01" />
                         </div>
                         <div className="md:col-span-2">
@@ -267,8 +266,8 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
                                         <TableCell className="font-medium">{item.fabricName}</TableCell>
                                         <TableCell>{item.color}</TableCell>
                                         <TableCell className="text-right">{item.quantity}</TableCell>
-                                        <TableCell className="text-right">${item.unitPrice.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">${item.subtotal.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{item.unitPrice.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{item.subtotal.toFixed(2)}</TableCell>
                                         <TableCell className="text-center">
                                             <Button variant="destructive" size="sm" onClick={() => handleRemoveItem(index)}>Remove</Button>
                                         </TableCell>
@@ -285,7 +284,7 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
                         <div className="w-full max-w-sm space-y-2">
                             <div className="flex justify-between font-semibold text-lg border-t pt-2">
                                 <span>Total</span>
-                                <span>${total.toFixed(2)}</span>
+                                <span>৳{total.toFixed(2)}</span>
                             </div>
                              <div className="flex justify-between items-center">
                                 <label className="text-sm font-medium text-muted-foreground">Deposit</label>
@@ -293,7 +292,7 @@ const CashMemo: React.FC<CashMemoProps> = ({ fabrics, customers, onCreateTransac
                             </div>
                              <div className="flex justify-between font-bold text-xl text-destructive border-t pt-2">
                                 <span>Due</span>
-                                <span>${due.toFixed(2)}</span>
+                                <span>৳{due.toFixed(2)}</span>
                             </div>
                         </div>
                     </div>

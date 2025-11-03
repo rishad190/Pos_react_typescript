@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo, useEffect } from 'react';
 import type { Customer, Fabric, Transaction, TransactionItem } from '../../types';
 import { Input } from '../ui/Input';
@@ -148,7 +149,7 @@ const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onClose, on
                     <TableHeader><TableRow><TableHead>Fabric</TableHead><TableHead>Color</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Price</TableHead><TableHead className="text-right">Subtotal</TableHead><TableHead></TableHead></TableRow></TableHeader>
                     <TableBody>
                         {memoItems.length > 0 ? memoItems.map((item, index) => (
-                            <TableRow key={index}><TableCell>{item.fabricName}</TableCell><TableCell>{item.color}</TableCell><TableCell className="text-right">{item.quantity}</TableCell><TableCell className="text-right">${item.unitPrice.toFixed(2)}</TableCell><TableCell className="text-right">${item.subtotal.toFixed(2)}</TableCell><TableCell><Button variant="destructive" size="icon" onClick={() => handleRemoveItem(index)}><XIcon className="h-4 w-4"/></Button></TableCell></TableRow>
+                            <TableRow key={index}><TableCell>{item.fabricName}</TableCell><TableCell>{item.color}</TableCell><TableCell className="text-right">{item.quantity}</TableCell><TableCell className="text-right">৳{item.unitPrice.toFixed(2)}</TableCell><TableCell className="text-right">৳{item.subtotal.toFixed(2)}</TableCell><TableCell><Button variant="destructive" size="icon" onClick={() => handleRemoveItem(index)}><XIcon className="h-4 w-4"/></Button></TableCell></TableRow>
                         )) : <TableRow><TableCell colSpan={6} className="text-center h-24">No items</TableCell></TableRow>}
                     </TableBody>
                 </Table>
@@ -156,9 +157,9 @@ const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onClose, on
                 {/* Financial Summary */}
                  <div className="flex justify-end">
                     <div className="w-full max-w-sm space-y-2">
-                        <div className="flex justify-between font-semibold text-lg border-t pt-2"><span>Total</span><span>${total.toFixed(2)}</span></div>
+                        <div className="flex justify-between font-semibold text-lg border-t pt-2"><span>Total</span><span>৳{total.toFixed(2)}</span></div>
                         <div className="flex justify-between items-center"><label className="text-sm font-medium">Deposit</label><Input type="number" value={deposit} onChange={e => setDeposit(parseFloat(e.target.value) || 0)} className="w-32 text-right" /></div>
-                        <div className="flex justify-between font-bold text-xl text-destructive border-t pt-2"><span>Due</span><span>${due.toFixed(2)}</span></div>
+                        <div className="flex justify-between font-bold text-xl text-destructive border-t pt-2"><span>Due</span><span>৳{due.toFixed(2)}</span></div>
                     </div>
                 </div>
             </div>

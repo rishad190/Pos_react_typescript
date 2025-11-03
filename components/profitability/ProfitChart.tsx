@@ -46,7 +46,7 @@ const ProfitChart: React.FC<ProfitChartProps> = ({ data }) => {
                     fontSize={12} 
                     tickLine={false} 
                     axisLine={false} 
-                    tickFormatter={(value) => `$${value}`}
+                    tickFormatter={(value) => `৳${value}`}
                 />
                 <Tooltip 
                     cursor={{stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '3 3'}}

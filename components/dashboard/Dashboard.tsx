@@ -64,13 +64,13 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, customers, fabrics 
                 />
                 <StatCard 
                     title="Total Bill Amount" 
-                    value={`$${financialSummary.totalBillAmount.toFixed(2)}`}
+                    value={`৳${financialSummary.totalBillAmount.toFixed(2)}`}
                     icon={DollarSignIcon}
                     color="bg-green-500"
                 />
                 <StatCard 
                     title="Total Due Amount" 
-                    value={`$${financialSummary.totalDueAmount.toFixed(2)}`}
+                    value={`৳${financialSummary.totalDueAmount.toFixed(2)}`}
                     icon={CreditCardIcon}
                     color="bg-red-500"
                 />

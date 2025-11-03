@@ -36,7 +36,24 @@ const GeminiChat: React.FC<GeminiChatProps> = ({ allData }) => {
 
         try {
             const ai = new GoogleGenAI({ apiKey });
-            const systemInstruction = `You are a helpful fabric store assistant integrated into a Point of Sale application. Your goal is to answer questions based on the JSON data provided below. Be concise and friendly. Today's date is ${new Date().toLocaleDateString()}. Here is all the data for the store: ${JSON.stringify(allData)}`;
+
+            // This replacer handles circular structures found in Firebase objects.
+            const getCircularReplacer = () => {
+                const seen = new WeakSet();
+                return (key: string, value: any) => {
+                    if (typeof value === "object" && value !== null) {
+                        if (seen.has(value)) {
+                            // If a circular reference is found, it's replaced with undefined,
+                            // effectively removing it from the output and preventing an error.
+                            return; 
+                        }
+                        seen.add(value);
+                    }
+                    return value;
+                };
+            };
+
+            const systemInstruction = `You are a helpful fabric store assistant integrated into a Point of Sale application. Your goal is to answer questions based on the JSON data provided below. Be concise and friendly. Today's date is ${new Date().toLocaleDateString()}. Here is all the data for the store: ${JSON.stringify(allData, getCircularReplacer())}`;
 
             chatRef.current = ai.chats.create({
                 model: 'gemini-2.5-flash',
@@ -45,7 +62,11 @@ const GeminiChat: React.FC<GeminiChatProps> = ({ allData }) => {
                 },
             });
             
-            setMessages([{ sender: 'ai', text: "Hello! I'm your Fabric Assistant. How can I help you today? You can ask me about stock levels, recent sales, or customer dues." }]);
+            // Only set the initial message if there are no messages yet.
+            if (messages.length === 0) {
+                 setMessages([{ sender: 'ai', text: "Hello! I'm your Fabric Assistant. How can I help you today? You can ask me about stock levels, recent sales, or customer dues." }]);
+            }
+
         } catch (error) {
             console.error("Failed to initialize chat:", error);
             setMessages([{ sender: 'ai', text: "Sorry, I couldn't start the chat session." }]);
@@ -53,10 +74,16 @@ const GeminiChat: React.FC<GeminiChatProps> = ({ allData }) => {
     };
 
     useEffect(() => {
-        if (isOpen && !chatRef.current) {
+        if (isOpen) {
+            // Re-initialize the chat with fresh data whenever it's opened
+            // or when the underlying data changes while it's open.
             initializeChat();
+        } else {
+            // Reset chat when closed to ensure a fresh start next time.
+            chatRef.current = null;
+            setMessages([]);
         }
-    }, [isOpen, apiKey, allData]);
+    }, [isOpen, allData]);
 
 
     const handleSendMessage = async () => {

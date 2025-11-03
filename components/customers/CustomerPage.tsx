@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import type { Customer, Transaction, ProcessedTransaction, Fabric } from '../../types';
 import { Button } from '../ui/Button';
@@ -137,7 +138,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({ customer, transactions, fab
                         <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">${financialSummary.totalBilled.toFixed(2)}</div>
+                        <div className="text-2xl font-bold">৳{financialSummary.totalBilled.toFixed(2)}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -146,7 +147,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({ customer, transactions, fab
                         <CheckCircleIcon className="h-4 w-4 text-green-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-green-600">${financialSummary.totalPaid.toFixed(2)}</div>
+                        <div className="text-2xl font-bold text-green-600">৳{financialSummary.totalPaid.toFixed(2)}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -156,7 +157,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({ customer, transactions, fab
                     </CardHeader>
                     <CardContent>
                         <div className={`text-2xl font-bold ${financialSummary.totalDue > 0 ? 'text-destructive' : 'text-green-600'}`}>
-                            ${financialSummary.totalDue.toFixed(2)}
+                            ৳{financialSummary.totalDue.toFixed(2)}
                         </div>
                     </CardContent>
                 </Card>
@@ -193,10 +194,10 @@ const CustomerPage: React.FC<CustomerPageProps> = ({ customer, transactions, fab
                                         <TableCell className="font-medium">{t.memoNo}</TableCell>
                                         <TableCell>{new Date(t.date).toLocaleDateString()}</TableCell>
                                         <TableCell className="text-sm text-muted-foreground">{t.details || '-'}</TableCell>
-                                        <TableCell className="text-right">${t.total.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">${t.deposit.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right font-medium text-destructive">${t.due.toFixed(2)}</TableCell>
-                                        <TableCell className={`text-right font-semibold ${t.runningBalance > 0 ? 'text-amber-600' : 'text-green-600'}`}>${t.runningBalance.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{t.total.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{t.deposit.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right font-medium text-destructive">৳{t.due.toFixed(2)}</TableCell>
+                                        <TableCell className={`text-right font-semibold ${t.runningBalance > 0 ? 'text-amber-600' : 'text-green-600'}`}>৳{t.runningBalance.toFixed(2)}</TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end space-x-2">
                                                 <Button variant="outline" size="sm" onClick={() => handleEditTransaction(t)}>Edit</Button>
@@ -237,9 +238,9 @@ const CustomerPage: React.FC<CustomerPageProps> = ({ customer, transactions, fab
     );
 };
 
-const ArrowLeftIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>;
-const DollarSignIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="2" y2="22" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>;
-const CheckCircleIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
-const AlertCircleIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>;
+const ArrowLeftIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>;
+const DollarSignIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="2" y2="22" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>;
+const CheckCircleIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+const AlertCircleIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>;
 
 export default CustomerPage;

@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import type { Fabric } from '../../types';
 import { Button } from '../ui/Button';
@@ -7,14 +6,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/Card';
 import { Modal } from '../ui/Modal';
 import FabricForm from './FabricForm';
+import { db } from '../../firebase';
+import { addDoc, collection, doc, setDoc, deleteDoc } from 'firebase/firestore';
+
 
 interface InventoryProps {
     fabrics: Fabric[];
-    setFabrics: React.Dispatch<React.SetStateAction<Fabric[]>>;
     onViewFabric: (fabricId: string) => void;
 }
 
-const Inventory: React.FC<InventoryProps> = ({ fabrics, setFabrics, onViewFabric }) => {
+const Inventory: React.FC<InventoryProps> = ({ fabrics, onViewFabric }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingFabric, setEditingFabric] = useState<Fabric | null>(null);
@@ -36,17 +37,18 @@ const Inventory: React.FC<InventoryProps> = ({ fabrics, setFabrics, onViewFabric
         setIsModalOpen(true);
     };
     
-    const handleDeleteClick = (fabricId: string) => {
+    const handleDeleteClick = async (fabricId: string) => {
         if(window.confirm('Are you sure you want to delete this item?')) {
-            setFabrics(fabrics.filter(f => f.id !== fabricId));
+            await deleteDoc(doc(db, 'fabrics', fabricId));
         }
     };
 
-    const handleSaveFabric = (fabric: Fabric) => {
-        if (editingFabric) {
-            setFabrics(fabrics.map(f => f.id === fabric.id ? fabric : f));
+    const handleSaveFabric = async (fabric: Fabric) => {
+        const { id, ...fabricData } = fabric;
+        if (id) {
+            await setDoc(doc(db, "fabrics", id), fabricData);
         } else {
-            setFabrics([...fabrics, { ...fabric, id: `fab${Date.now()}` }]);
+            await addDoc(collection(db, "fabrics"), fabricData);
         }
         setIsModalOpen(false);
     };

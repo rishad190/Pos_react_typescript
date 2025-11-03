@@ -1,3 +1,4 @@
+
 import React from 'react';
 import type { Transaction } from '../../types';
 import { Modal } from '../ui/Modal';
@@ -44,8 +45,8 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({ isOpen,
                                     <TableRow key={item.fabricId}>
                                         <TableCell>{item.fabricName}</TableCell>
                                         <TableCell className="text-right">{item.quantity.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">${item.unitPrice.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">${item.subtotal.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{item.unitPrice.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{item.subtotal.toFixed(2)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -57,15 +58,15 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({ isOpen,
                     <div className="w-full max-w-xs space-y-2 pt-2">
                         <div className="flex justify-between font-medium">
                             <span className="text-muted-foreground">Total</span>
-                            <span>${transaction.total.toFixed(2)}</span>
+                            <span>৳{transaction.total.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between font-medium">
                             <span className="text-muted-foreground">Deposit</span>
-                            <span>${transaction.deposit.toFixed(2)}</span>
+                            <span>৳{transaction.deposit.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between font-bold text-lg border-t pt-2 mt-1">
                             <span>Due Amount</span>
-                            <span className="text-destructive">${transaction.due.toFixed(2)}</span>
+                            <span className="text-destructive">৳{transaction.due.toFixed(2)}</span>
                         </div>
                     </div>
                 </div>

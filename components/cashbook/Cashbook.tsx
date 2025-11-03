@@ -7,13 +7,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import CashbookForm from './CashbookForm';
+import { db } from '../../firebase';
+import { collection, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
+
 
 interface CashbookProps {
     entries: CashbookEntry[];
-    setEntries: React.Dispatch<React.SetStateAction<CashbookEntry[]>>;
 }
 
-const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
+const Cashbook: React.FC<CashbookProps> = ({ entries }) => {
     const [typeFilter, setTypeFilter] = useState('all'); // 'all', 'income', 'expense'
     const [searchTerm, setSearchTerm] = useState('');
     const today = new Date().toISOString().split('T')[0];
@@ -108,17 +110,18 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
         setIsModalOpen(true);
     };
 
-    const handleDeleteClick = (entryId: string) => {
+    const handleDeleteClick = async (entryId: string) => {
         if (window.confirm('Are you sure you want to delete this entry?')) {
-            setEntries(entries.filter(e => e.id !== entryId));
+            await deleteDoc(doc(db, 'cashbook', entryId));
         }
     };
 
-    const handleSaveEntry = (entry: CashbookEntry) => {
-        if (editingEntry) {
-            setEntries(entries.map(e => e.id === entry.id ? entry : e));
+    const handleSaveEntry = async (entry: CashbookEntry) => {
+        const { id, ...entryData } = entry;
+        if (id) {
+            await setDoc(doc(db, 'cashbook', id), entryData);
         } else {
-            setEntries([...entries, { ...entry, id: `cb${Date.now()}` }]);
+            await addDoc(collection(db, 'cashbook'), entryData);
         }
         setIsModalOpen(false);
     };
@@ -153,9 +156,9 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
         <>
             <div className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-3">
-                    <Card><CardHeader><CardTitle className="text-sm font-medium">Total Income</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-green-600">${overallSummary.totalIncome.toFixed(2)}</div></CardContent></Card>
-                    <Card><CardHeader><CardTitle className="text-sm font-medium">Total Expense</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-destructive">${overallSummary.totalExpense.toFixed(2)}</div></CardContent></Card>
-                    <Card><CardHeader><CardTitle className="text-sm font-medium">Current Balance</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">${overallSummary.balance.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader><CardTitle className="text-sm font-medium">Total Income</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-green-600">৳{overallSummary.totalIncome.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader><CardTitle className="text-sm font-medium">Total Expense</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-destructive">৳{overallSummary.totalExpense.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader><CardTitle className="text-sm font-medium">Current Balance</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">৳{overallSummary.balance.toFixed(2)}</div></CardContent></Card>
                 </div>
                 
                 <Card>
@@ -165,7 +168,7 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
                             <TableHeader><TableRow><TableHead>Month</TableHead><TableHead className="text-right">Income</TableHead><TableHead className="text-right">Expense</TableHead><TableHead className="text-right">Net Balance</TableHead><TableHead className="text-right">Closing Balance</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {monthlySummary.map(({ month, income, expense, balance, closingBalance }) => (
-                                    <TableRow key={month}><TableCell className="font-medium">{new Date(month + '-02').toLocaleString('default', { month: 'long', year: 'numeric' })}</TableCell><TableCell className="text-right text-green-600">${income.toFixed(2)}</TableCell><TableCell className="text-right text-destructive">${expense.toFixed(2)}</TableCell><TableCell className={`text-right font-semibold ${balance >= 0 ? 'text-green-600' : 'text-destructive'}`}>${balance.toFixed(2)}</TableCell><TableCell className={`text-right font-bold ${closingBalance >= 0 ? '' : 'text-destructive'}`}>${closingBalance.toFixed(2)}</TableCell></TableRow>
+                                    <TableRow key={month}><TableCell className="font-medium">{new Date(month + '-02').toLocaleString('default', { month: 'long', year: 'numeric' })}</TableCell><TableCell className="text-right text-green-600">৳{income.toFixed(2)}</TableCell><TableCell className="text-right text-destructive">৳{expense.toFixed(2)}</TableCell><TableCell className={`text-right font-semibold ${balance >= 0 ? 'text-green-600' : 'text-destructive'}`}>৳{balance.toFixed(2)}</TableCell><TableCell className={`text-right font-bold ${closingBalance >= 0 ? '' : 'text-destructive'}`}>৳{closingBalance.toFixed(2)}</TableCell></TableRow>
                                 ))}
                             </TableBody>
                         </Table>
@@ -215,7 +218,7 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
                                                                     <p className="text-xs text-muted-foreground">{entry.category}</p>
                                                                 </div>
                                                                 <div className="flex items-center gap-1">
-                                                                    <span className="font-medium">${entry.amount.toFixed(2)}</span>
+                                                                    <span className="font-medium">৳{entry.amount.toFixed(2)}</span>
                                                                     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                                                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleEditClick(entry)}><PencilIcon className="h-3 w-3"/></Button>
                                                                         <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteClick(entry.id)}><TrashIcon className="h-3 w-3"/></Button>
@@ -226,7 +229,7 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
                                                     </div>
                                                     <div className="border-t mt-2 pt-2 flex justify-between font-bold text-green-600">
                                                         <span>Daily Total</span>
-                                                        <span>${dailyIncome.toFixed(2)}</span>
+                                                        <span>৳{dailyIncome.toFixed(2)}</span>
                                                     </div>
                                                 </div>
                                                 <div className="p-4">
@@ -239,7 +242,7 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
                                                                     <p className="text-xs text-muted-foreground">{entry.category}</p>
                                                                 </div>
                                                                  <div className="flex items-center gap-1">
-                                                                    <span className="font-medium">${entry.amount.toFixed(2)}</span>
+                                                                    <span className="font-medium">৳{entry.amount.toFixed(2)}</span>
                                                                     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                                                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleEditClick(entry)}><PencilIcon className="h-3 w-3"/></Button>
                                                                         <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteClick(entry.id)}><TrashIcon className="h-3 w-3"/></Button>
@@ -250,7 +253,7 @@ const Cashbook: React.FC<CashbookProps> = ({ entries, setEntries }) => {
                                                     </div>
                                                     <div className="border-t mt-2 pt-2 flex justify-between font-bold text-destructive">
                                                         <span>Daily Total</span>
-                                                        <span>${dailyExpense.toFixed(2)}</span>
+                                                        <span>৳{dailyExpense.toFixed(2)}</span>
                                                     </div>
                                                 </div>
                                             </div>

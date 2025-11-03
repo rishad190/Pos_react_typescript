@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import type { Supplier, Purchase, ProcessedPurchase } from '../../types';
 import { Button } from '../ui/Button';
@@ -111,9 +112,9 @@ const SupplierPage: React.FC<SupplierPageProps> = ({ supplier, purchases, onBack
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-3">
-                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Purchased</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">${financialSummary.totalPurchased.toFixed(2)}</div></CardContent></Card>
-                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Paid</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-green-600">${financialSummary.totalPaid.toFixed(2)}</div></CardContent></Card>
-                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Balance Due</CardTitle></CardHeader><CardContent><div className={`text-2xl font-bold ${financialSummary.balanceDue > 0 ? 'text-destructive' : 'text-green-600'}`}>${financialSummary.balanceDue.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Purchased</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">৳{financialSummary.totalPurchased.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Paid</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold text-green-600">৳{financialSummary.totalPaid.toFixed(2)}</div></CardContent></Card>
+                    <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Balance Due</CardTitle></CardHeader><CardContent><div className={`text-2xl font-bold ${financialSummary.balanceDue > 0 ? 'text-destructive' : 'text-green-600'}`}>৳{financialSummary.balanceDue.toFixed(2)}</div></CardContent></Card>
                 </div>
                 
                 <Card>
@@ -146,10 +147,10 @@ const SupplierPage: React.FC<SupplierPageProps> = ({ supplier, purchases, onBack
                                         <TableCell className="font-medium">{p.referenceNo}</TableCell>
                                         <TableCell>{new Date(p.date).toLocaleDateString()}</TableCell>
                                         <TableCell className="text-sm text-muted-foreground">{p.details || '-'}</TableCell>
-                                        <TableCell className="text-right">${p.total.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">${p.paid.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right font-medium text-destructive">${p.due.toFixed(2)}</TableCell>
-                                        <TableCell className={`text-right font-semibold ${p.runningBalance > 0 ? 'text-amber-600' : 'text-green-600'}`}>${p.runningBalance.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{p.total.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{p.paid.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right font-medium text-destructive">৳{p.due.toFixed(2)}</TableCell>
+                                        <TableCell className={`text-right font-semibold ${p.runningBalance > 0 ? 'text-amber-600' : 'text-green-600'}`}>৳{p.runningBalance.toFixed(2)}</TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="destructive" size="sm" onClick={() => onDeletePurchase(p.id)}>Delete</Button>
                                         </TableCell>

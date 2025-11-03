@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
@@ -30,7 +31,7 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({ transactions })
                                     <div className="font-medium">{transaction.customerName}</div>
                                     <div className="text-sm text-muted-foreground">{transaction.memoNo}</div>
                                 </TableCell>
-                                <TableCell className="text-right">${transaction.total.toFixed(2)}</TableCell>
+                                <TableCell className="text-right">৳{transaction.total.toFixed(2)}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>

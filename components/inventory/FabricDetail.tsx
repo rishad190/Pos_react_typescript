@@ -49,7 +49,7 @@ const FabricDetail: React.FC<FabricDetailProps> = ({ fabric, onBack }) => {
                                 <div>
                                     <CardTitle>Container: {batch.containerNo}</CardTitle>
                                     <CardDescription>
-                                        Purchased on {new Date(batch.purchaseDate).toLocaleDateString()} at ${batch.costPerPiece.toFixed(2)} per piece.
+                                        Purchased on {new Date(batch.purchaseDate).toLocaleDateString()} at ৳{batch.costPerPiece.toFixed(2)} per piece.
                                     </CardDescription>
                                 </div>
                                 <div className="text-right">
@@ -87,6 +87,6 @@ const FabricDetail: React.FC<FabricDetailProps> = ({ fabric, onBack }) => {
     );
 };
 
-const ArrowLeftIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>;
+const ArrowLeftIcon = (props: React.SVGProps<SVGSVGElement>) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>;
 
 export default FabricDetail;
