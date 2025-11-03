@@ -1,0 +1,5 @@
+{
+  "name": "Fabric Store POS",
+  "description": "A Point of Sale (POS) web application for a small business that sells fabrics. The system handles sales, customers, suppliers, inventory, cash management, and profitability.",
+  "requestFramePermissions": []
+}
